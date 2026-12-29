@@ -15,20 +15,26 @@ import {
   RotateCcw,
   RotateCw
 } from 'lucide-react';
-import type { PakItem, FileNode } from '../types';
+import type { PakItem, FileNode, Platform } from '../types';
 import { SpritePreview } from './SpritePreview';
-import { 
-  STORAGE_KEYS, 
-  DEFAULT_INSPECTOR_SIDEBAR_WIDTH, 
-  MIN_INSPECTOR_SIDEBAR_WIDTH, 
+import { isCpcPlatform } from '../utils/screenAreas';
+import {
+  STORAGE_KEYS,
+  DEFAULT_INSPECTOR_SIDEBAR_WIDTH,
+  MIN_INSPECTOR_SIDEBAR_WIDTH,
   MAX_INSPECTOR_SIDEBAR_WIDTH,
-  DEFAULT_MAX_HISTORY_STEPS
+  DEFAULT_MAX_HISTORY_STEPS,
+  DEFAULT_PIXEL_ASPECT_X,
+  CPC_PIXEL_ASPECT_X
 } from '../constants';
 
 interface ItemInspectorProps {
   items: PakItem[];
   projectPath: string;
   files: FileNode[];
+  platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   onOpenCodeAtLine: (filePath: string, line: number) => void;
   onTransferToMemory: (relPath: string, updatedItem: PakItem, targetId: string) => Promise<void>;
   onDeleteItemFromMemory: (relPath: string, targetId: string) => Promise<void>;
@@ -44,6 +50,9 @@ export const ItemInspector: React.FC<ItemInspectorProps> = ({
   items,
   projectPath,
   files,
+  platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   onOpenCodeAtLine,
   onTransferToMemory,
   onDeleteItemFromMemory,
@@ -505,6 +514,8 @@ export const ItemInspector: React.FC<ItemInspectorProps> = ({
     }
   };
 
+  const isCpc = isCpcPlatform(platform);
+  const pixelAspectX = isCpc && cpcAspectRatio ? CPC_PIXEL_ASPECT_X : DEFAULT_PIXEL_ASPECT_X;
   const canSave = isDirty || hasUnsavedChanges;
 
   const currentImageRef = editImageFile
@@ -756,6 +767,16 @@ export const ItemInspector: React.FC<ItemInspectorProps> = ({
                     >
                       <ZoomIn size={13} />
                     </button>
+                    {isCpc && (
+                      <button
+                        type="button"
+                        className={`btn-toolbar-toggle ${cpcAspectRatio ? 'active' : ''}`}
+                        onClick={onToggleCpcAspectRatio}
+                        title="Toggle Amstrad CPC Mode 0 pixel aspect ratio (2:1 wide pixels vs 1:1 square)"
+                      >
+                        {cpcAspectRatio ? '2:1' : '1:1'}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -766,6 +787,7 @@ export const ItemInspector: React.FC<ItemInspectorProps> = ({
                     baseDir={baseDir}
                     files={files}
                     zoom={zoom}
+                    pixelAspectX={pixelAspectX}
                   />
                 </div>
 

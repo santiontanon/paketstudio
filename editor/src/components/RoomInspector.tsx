@@ -99,6 +99,8 @@ interface RoomInspectorProps {
   files: FileNode[];
   projectObjects: PakObject[];
   platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   pakTexts: string[];
   onOpenCodeAtLine: (filePath: string, line: number) => void;
   onTransferToMemory: (relPath: string, updatedRoom: PakRoom, targetId: string) => Promise<void>;
@@ -117,6 +119,8 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
   files,
   projectObjects,
   platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   pakTexts,
   onOpenCodeAtLine,
   onTransferToMemory,
@@ -1232,6 +1236,8 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
                 projectPath={projectPath}
                 files={files}
                 platform={platform}
+                cpcAspectRatio={cpcAspectRatio}
+                onToggleCpcAspectRatio={onToggleCpcAspectRatio}
                 screenGuidelines={screenGuidelines}
                 roomOffsetX={editX}
                 roomOffsetY={editY}

@@ -30,17 +30,22 @@ import {
   rgbToHex 
 } from '../utils/palettes';
 import { ResizeCanvasModal } from './ResizeCanvasModal';
-import { 
-  STORAGE_KEYS, 
-  DEFAULT_PIXEL_GRID_PRESET, 
-  DEFAULT_PIXEL_GRID_WIDTH, 
-  DEFAULT_PIXEL_GRID_HEIGHT 
+import { isCpcPlatform } from '../utils/screenAreas';
+import {
+  STORAGE_KEYS,
+  DEFAULT_PIXEL_GRID_PRESET,
+  DEFAULT_PIXEL_GRID_WIDTH,
+  DEFAULT_PIXEL_GRID_HEIGHT,
+  DEFAULT_PIXEL_ASPECT_X,
+  CPC_PIXEL_ASPECT_X
 } from '../constants';
 
 interface PixelEditorPaneProps {
   filePath: string;
   title: string;
   platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   initialDataUrl?: string;
   isTabDirty: boolean;
   palette?: PaletteColor[];
@@ -60,6 +65,8 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
   filePath,
   title,
   platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   initialDataUrl,
   isTabDirty,
   palette: paletteProp,
@@ -161,7 +168,11 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
   const palette = useMemo(() => paletteProp || getPlatformPalette(platform), [paletteProp, platform]);
   const activeTolerance = toleranceProp !== undefined ? toleranceProp : getPlatformDefaultTolerance(platform);
   const activeColor = palette[selectedColorIndex] || palette[0];
+  const isCpc = isCpcPlatform(platform);
+  const pixelAspectX = isCpc && cpcAspectRatio ? CPC_PIXEL_ASPECT_X : DEFAULT_PIXEL_ASPECT_X;
   const zoom = ZOOM_LEVELS[zoomIndex] || 8;
+  const zoomX = zoom * pixelAspectX;
+  const zoomY = zoom;
 
   const updateUndoRedoState = useCallback(() => {
     setCanUndo(historyIndexRef.current > 0);
@@ -201,8 +212,8 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
     const w = offscreen.width;
     const h = offscreen.height;
 
-    displayCanvas.width = w * zoom;
-    displayCanvas.height = h * zoom;
+    displayCanvas.width = w * zoomX;
+    displayCanvas.height = h * zoomY;
 
     ctx.imageSmoothingEnabled = false;
 
@@ -215,8 +226,8 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
       }
     }
 
-    // Draw offscreen pixel art stretched by zoom
-    ctx.drawImage(offscreen, 0, 0, w * zoom, h * zoom);
+    // Draw offscreen pixel art stretched by zoom (and 2:1 horizontally for CPC Mode 0)
+    ctx.drawImage(offscreen, 0, 0, w * zoomX, h * zoomY);
 
     // Draw pixel grid if enabled
     if (showGrid) {
@@ -231,16 +242,16 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
           ctx.beginPath();
           for (let x = 1; x < w; x++) {
             if (x % gridW !== 0) {
-              const px = Math.floor(x * zoom) + 0.5;
+              const px = Math.floor(x * zoomX) + 0.5;
               ctx.moveTo(px, 0);
-              ctx.lineTo(px, h * zoom);
+              ctx.lineTo(px, h * zoomY);
             }
           }
           for (let y = 1; y < h; y++) {
             if (y % gridH !== 0) {
-              const py = Math.floor(y * zoom) + 0.5;
+              const py = Math.floor(y * zoomY) + 0.5;
               ctx.moveTo(0, py);
-              ctx.lineTo(w * zoom, py);
+              ctx.lineTo(w * zoomX, py);
             }
           }
           ctx.stroke();
@@ -251,14 +262,14 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let x = 0; x <= w; x += gridW) {
-          const px = Math.floor(x * zoom) + 0.5;
+          const px = Math.floor(x * zoomX) + 0.5;
           ctx.moveTo(px, 0);
-          ctx.lineTo(px, h * zoom);
+          ctx.lineTo(px, h * zoomY);
         }
         for (let y = 0; y <= h; y += gridH) {
-          const py = Math.floor(y * zoom) + 0.5;
+          const py = Math.floor(y * zoomY) + 0.5;
           ctx.moveTo(0, py);
-          ctx.lineTo(w * zoom, py);
+          ctx.lineTo(w * zoomX, py);
         }
         ctx.stroke();
       }
@@ -270,13 +281,13 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 1;
       for (const p of paletteCheckResult.invalidPixels) {
-        ctx.fillRect(p.x * zoom, p.y * zoom, zoom, zoom);
+        ctx.fillRect(p.x * zoomX, p.y * zoomY, zoomX, zoomY);
         if (zoom >= 4) {
-          ctx.strokeRect(p.x * zoom + 0.5, p.y * zoom + 0.5, zoom - 1, zoom - 1);
+          ctx.strokeRect(p.x * zoomX + 0.5, p.y * zoomY + 0.5, zoomX - 1, zoomY - 1);
         }
       }
     }
-  }, [zoom, showGrid, gridW, gridH, showPaletteHighlight, paletteCheckResult]);
+  }, [zoom, zoomX, zoomY, showGrid, gridW, gridH, showPaletteHighlight, paletteCheckResult]);
 
   const renderDisplayCanvasRef = useRef(renderDisplayCanvas);
   renderDisplayCanvasRef.current = renderDisplayCanvas;
@@ -560,11 +571,12 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
     if (!canvas || !offscreen) return null;
 
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
     const clientX = e.clientX - rect.left;
     const clientY = e.clientY - rect.top;
 
-    const px = Math.floor(clientX / zoom);
-    const py = Math.floor(clientY / zoom);
+    const px = Math.floor((clientX / rect.width) * offscreen.width);
+    const py = Math.floor((clientY / rect.height) * offscreen.height);
 
     if (px < 0 || px >= offscreen.width || py < 0 || py >= offscreen.height) {
       return null;
@@ -837,6 +849,17 @@ export const PixelEditorPane: React.FC<PixelEditorPaneProps> = ({
           >
             <ZoomIn size={14} />
           </button>
+
+          {isCpc && (
+            <button
+              type="button"
+              className={`btn-toolbar-toggle ${cpcAspectRatio ? 'active' : ''}`}
+              onClick={onToggleCpcAspectRatio}
+              title="Toggle Amstrad CPC Mode 0 pixel aspect ratio (2:1 wide pixels vs 1:1 square)"
+            >
+              {cpcAspectRatio ? '2:1 CPC' : '1:1'}
+            </button>
+          )}
 
           <button
             className={`icon-action-btn ${showGrid ? 'active' : ''}`}

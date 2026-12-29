@@ -8,6 +8,7 @@ interface SpritePreviewProps {
   baseDir?: string;
   files?: FileNode[];
   zoom: number;
+  pixelAspectX: number;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
   baseDir,
   files,
   zoom,
+  pixelAspectX,
   className
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -120,7 +122,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
     const srcWidth = hasExplicitBounds ? (x2 - x1) : (cachedImg.naturalWidth || cachedImg.width);
     const srcHeight = hasExplicitBounds ? (y2 - y1) : (cachedImg.naturalHeight || cachedImg.height);
 
-    const destWidth = srcWidth * zoom;
+    const destWidth = srcWidth * zoom * pixelAspectX;
     const destHeight = srcHeight * zoom;
 
     canvas.width = destWidth;
@@ -140,7 +142,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
       destWidth,
       destHeight
     );
-  }, [cachedImg, imageRef, zoom]);
+  }, [cachedImg, imageRef, zoom, pixelAspectX]);
 
   if (!imageRef) {
     return (

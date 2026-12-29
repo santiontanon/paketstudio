@@ -34,7 +34,12 @@ import {
 } from '../utils/tmxParser';
 import { parentDir, isAbsolutePath } from '../utils/paths';
 import { statePreviewImage } from '../utils/pakParser';
-import { COMMON_DIRECTIONS, PLAYER_OBJECT_ID } from '../constants';
+import {
+  COMMON_DIRECTIONS,
+  PLAYER_OBJECT_ID,
+  DEFAULT_PIXEL_ASPECT_X,
+  CPC_PIXEL_ASPECT_X
+} from '../constants';
 import { AddTilesetModal } from './AddTilesetModal';
 
 export type RoomCanvasMode = 'objects' | 'background' | 'collision';
@@ -47,6 +52,8 @@ interface RoomCanvasProps {
   projectPath: string;
   files: FileNode[];
   platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   screenGuidelines: ScreenGuidelines;
   roomOffsetX: number;
   roomOffsetY: number;
@@ -72,6 +79,8 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   projectPath,
   files,
   platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   screenGuidelines,
   roomOffsetX,
   roomOffsetY,
@@ -93,6 +102,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const isCpc = isCpcPlatform(platform);
+  const pixelAspectX = isCpc && cpcAspectRatio ? CPC_PIXEL_ASPECT_X : DEFAULT_PIXEL_ASPECT_X;
 
   // Active Canvas Mode: Objects vs Background vs Collision
   const [canvasMode, setCanvasMode] = useState<RoomCanvasMode>('objects');
@@ -717,18 +727,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
           ctx.strokeStyle = isSelected ? '#2563eb' : '#60a5fa';
           ctx.lineWidth = isSelected ? 2 : 1;
           ctx.strokeRect(objX - 0.5, objY - 0.5, objW + 1, objH + 1);
-
-          // Name and ID Tag
-          ctx.fillStyle = isSelected ? '#2563eb' : 'rgba(30, 41, 59, 0.85)';
-          const label = `#${getPaketObjectId(obj)} ${obj.name}`;
-          ctx.font = '10px monospace';
-          const textW = ctx.measureText(label).width + 6;
-          const textH = 14;
-
-          const tagY = objY > 16 ? objY - textH : objY + objH + 2;
-          ctx.fillRect(objX, tagY, textW, textH);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(label, objX + 3, tagY + 10);
         }
       }
     }
@@ -1227,6 +1225,16 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
           >
             <ZoomIn size={14} />
           </button>
+          {isCpc && (
+            <button
+              type="button"
+              className={`btn-toolbar-toggle ${cpcAspectRatio ? 'active' : ''}`}
+              onClick={onToggleCpcAspectRatio}
+              title="Toggle Amstrad CPC Mode 0 pixel aspect ratio (2:1 wide pixels vs 1:1 square)"
+            >
+              {cpcAspectRatio ? '2:1 CPC' : '1:1'}
+            </button>
+          )}
         </div>
 
         <div className="toolbar-divider" />
@@ -1407,7 +1415,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         <div
           className="room-canvas-scale-wrapper"
           style={{
-            width: canvasWidth * zoom,
+            width: canvasWidth * zoom * pixelAspectX,
             height: canvasHeight * zoom,
           }}
         >
@@ -1416,7 +1424,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
             width={canvasWidth}
             height={canvasHeight}
             style={{
-              width: canvasWidth * zoom,
+              width: canvasWidth * zoom * pixelAspectX,
               height: canvasHeight * zoom,
             }}
             className="room-canvas-element"
@@ -1424,6 +1432,38 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
             onMouseMove={handleMouseMove}
             onContextMenu={e => e.preventDefault()}
           />
+          {showObjects && tmxData.objects
+            .filter(obj => obj.id === selectedObjectId || obj.id === hoveredObjectId)
+            .map(obj => {
+              const isSelected = obj.id === selectedObjectId;
+              const leftPx = (roomOriginX + obj.x) * zoom * pixelAspectX;
+              const objTopPx = (roomOriginY + obj.y) * zoom;
+              const objBottomPx = (roomOriginY + obj.y + obj.height) * zoom;
+              const placeAbove = objTopPx > 22;
+              return (
+                <div
+                  key={obj.id}
+                  style={{
+                    position: 'absolute',
+                    left: `${leftPx}px`,
+                    top: `${placeAbove ? objTopPx - 20 : objBottomPx + 4}px`,
+                    background: isSelected ? '#2563eb' : 'rgba(30, 41, 59, 0.92)',
+                    color: '#ffffff',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '11px',
+                    lineHeight: '16px',
+                    padding: '1px 6px',
+                    borderRadius: '3px',
+                    whiteSpace: 'nowrap',
+                    pointerEvents: 'none',
+                    zIndex: isSelected ? 5 : 4,
+                    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.5)',
+                  }}
+                >
+                  #{getPaketObjectId(obj)} {obj.name}
+                </div>
+              );
+            })}
         </div>
 
         {/* Hover Coordinate HUD */}
@@ -1809,11 +1849,11 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                       }}
                       title={`Tile #${localId} (GID: ${gid})`}
                       style={{
-                        width: `${ts.tilewidth * scale}px`,
+                        width: `${ts.tilewidth * scale * pixelAspectX}px`,
                         height: `${ts.tileheight * scale}px`,
                         backgroundImage: img ? `url(${img.src})` : undefined,
-                        backgroundPosition: `-${srcX * scale}px -${srcY * scale}px`,
-                        backgroundSize: `${ts.image.width * scale}px ${ts.image.height * scale}px`,
+                        backgroundPosition: `-${srcX * scale * pixelAspectX}px -${srcY * scale}px`,
+                        backgroundSize: `${ts.image.width * scale * pixelAspectX}px ${ts.image.height * scale}px`,
                       }}
                     />
                   );

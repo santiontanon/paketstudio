@@ -17,20 +17,26 @@ import {
   RotateCcw,
   RotateCw
 } from 'lucide-react';
-import type { PakObject, PakObjectState, PakImageRef, FileNode } from '../types';
+import type { PakObject, PakObjectState, PakImageRef, FileNode, Platform } from '../types';
 import { SpritePreview } from './SpritePreview';
-import { 
-  STORAGE_KEYS, 
-  DEFAULT_INSPECTOR_SIDEBAR_WIDTH, 
-  MIN_INSPECTOR_SIDEBAR_WIDTH, 
+import { isCpcPlatform } from '../utils/screenAreas';
+import {
+  STORAGE_KEYS,
+  DEFAULT_INSPECTOR_SIDEBAR_WIDTH,
+  MIN_INSPECTOR_SIDEBAR_WIDTH,
   MAX_INSPECTOR_SIDEBAR_WIDTH,
-  DEFAULT_MAX_HISTORY_STEPS
+  DEFAULT_MAX_HISTORY_STEPS,
+  DEFAULT_PIXEL_ASPECT_X,
+  CPC_PIXEL_ASPECT_X
 } from '../constants';
 
 interface ObjectInspectorProps {
   objects: PakObject[];
   projectPath: string;
   files: FileNode[];
+  platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   onOpenCodeAtLine: (filePath: string, line: number) => void;
   onTransferToMemory: (relPath: string, updatedObj: PakObject, targetId: string) => Promise<void>;
   onDeleteObjectFromMemory: (relPath: string, targetId: string) => Promise<void>;
@@ -49,6 +55,9 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
   objects,
   projectPath,
   files,
+  platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   onOpenCodeAtLine,
   onTransferToMemory,
   onDeleteObjectFromMemory,
@@ -513,6 +522,8 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
     }
   };
 
+  const isCpc = isCpcPlatform(platform);
+  const pixelAspectX = isCpc && cpcAspectRatio ? CPC_PIXEL_ASPECT_X : DEFAULT_PIXEL_ASPECT_X;
   const canSave = isDirty || hasUnsavedChanges;
 
   // Determine current sprite to display in preview (single image or animated frame)
@@ -875,6 +886,16 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
                     >
                       <ZoomIn size={13} />
                     </button>
+                    {isCpc && (
+                      <button
+                        type="button"
+                        className={`btn-toolbar-toggle ${cpcAspectRatio ? 'active' : ''}`}
+                        onClick={onToggleCpcAspectRatio}
+                        title="Toggle Amstrad CPC Mode 0 pixel aspect ratio (2:1 wide pixels vs 1:1 square)"
+                      >
+                        {cpcAspectRatio ? '2:1' : '1:1'}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -885,6 +906,7 @@ export const ObjectInspector: React.FC<ObjectInspectorProps> = ({
                     baseDir={baseDir}
                     files={files}
                     zoom={zoom}
+                    pixelAspectX={pixelAspectX}
                   />
                 </div>
 

@@ -146,6 +146,18 @@ export const App: React.FC = () => {
 
   // Platform Palette Manager state
   const [isPaletteManagerOpen, setIsPaletteManagerOpen] = useState<boolean>(false);
+  const [cpcAspectRatio, setCpcAspectRatio] = useState<boolean>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.CPC_ASPECT_RATIO);
+    return saved === null ? true : saved === 'true';
+  });
+
+  const handleToggleCpcAspectRatio = useCallback(() => {
+    setCpcAspectRatio(prev => {
+      const next = !prev;
+      localStorage.setItem(STORAGE_KEYS.CPC_ASPECT_RATIO, String(next));
+      return next;
+    });
+  }, []);
   const [projectPalette, setProjectPalette] = useState<PaletteColor[]>(() =>
     getPlatformPalette(DEFAULT_PLATFORM)
   );
@@ -1590,6 +1602,9 @@ export const App: React.FC = () => {
                 items={projectItems}
                 projectPath={projectPath}
                 files={files}
+                platform={settings.selectedPlatform}
+                cpcAspectRatio={cpcAspectRatio}
+                onToggleCpcAspectRatio={handleToggleCpcAspectRatio}
                 onOpenCodeAtLine={handleOpenCodeAtLine}
                 onTransferToMemory={handleTransferItemToMemory}
                 onDeleteItemFromMemory={handleDeleteItemFromMemory}
@@ -1605,6 +1620,9 @@ export const App: React.FC = () => {
                 objects={projectObjects}
                 projectPath={projectPath}
                 files={files}
+                platform={settings.selectedPlatform}
+                cpcAspectRatio={cpcAspectRatio}
+                onToggleCpcAspectRatio={handleToggleCpcAspectRatio}
                 onOpenCodeAtLine={handleOpenCodeAtLine}
                 onTransferToMemory={handleTransferObjectToMemory}
                 onDeleteObjectFromMemory={handleDeleteObjectFromMemory}
@@ -1622,6 +1640,8 @@ export const App: React.FC = () => {
                 files={files}
                 projectObjects={projectObjects}
                 platform={settings.selectedPlatform}
+                cpcAspectRatio={cpcAspectRatio}
+                onToggleCpcAspectRatio={handleToggleCpcAspectRatio}
                 pakTexts={allPakTexts}
                 onOpenCodeAtLine={handleOpenCodeAtLine}
                 onTransferToMemory={handleTransferRoomToMemory}
@@ -1640,6 +1660,8 @@ export const App: React.FC = () => {
               <MonacoEditorPane
                 activeTab={activeTab}
                 platform={settings.selectedPlatform}
+                cpcAspectRatio={cpcAspectRatio}
+                onToggleCpcAspectRatio={handleToggleCpcAspectRatio}
                 palette={projectPalette}
                 tolerance={projectPaletteTolerance}
                 onOpenPaletteManager={() => setIsPaletteManagerOpen(true)}

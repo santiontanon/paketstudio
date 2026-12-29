@@ -53,7 +53,11 @@ export const STORAGE_KEYS = {
   PIXEL_GRID_PRESET: 'paket_pixel_grid_preset',
   PIXEL_GRID_CUSTOM_W: 'paket_pixel_grid_custom_w',
   PIXEL_GRID_CUSTOM_H: 'paket_pixel_grid_custom_h',
+  CPC_ASPECT_RATIO: 'paket_cpc_aspect_ratio',
 } as const;
+
+export const DEFAULT_PIXEL_ASPECT_X = 1;
+export const CPC_PIXEL_ASPECT_X = 2;
 
 export const DEFAULT_PIXEL_GRID_PRESET = '8x8';
 export const DEFAULT_PIXEL_GRID_WIDTH = 8;

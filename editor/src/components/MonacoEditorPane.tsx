@@ -11,6 +11,8 @@ import { FileCode2, Save, FolderPlus, FolderOpen } from 'lucide-react';
 interface MonacoEditorPaneProps {
   activeTab: EditorTab | null;
   platform: Platform;
+  cpcAspectRatio: boolean;
+  onToggleCpcAspectRatio: () => void;
   palette?: PaletteColor[];
   tolerance?: number;
   onOpenPaletteManager?: () => void;
@@ -26,6 +28,8 @@ interface MonacoEditorPaneProps {
 export const MonacoEditorPane: React.FC<MonacoEditorPaneProps> = ({
   activeTab,
   platform,
+  cpcAspectRatio,
+  onToggleCpcAspectRatio,
   palette,
   tolerance,
   onOpenPaletteManager,
@@ -148,6 +152,8 @@ export const MonacoEditorPane: React.FC<MonacoEditorPaneProps> = ({
         filePath={activeTab.filePath}
         title={activeTab.title}
         platform={platform}
+        cpcAspectRatio={cpcAspectRatio}
+        onToggleCpcAspectRatio={onToggleCpcAspectRatio}
         initialDataUrl={activeTab.isDirty && activeTab.content ? activeTab.content : undefined}
         isTabDirty={activeTab.isDirty}
         palette={palette}
